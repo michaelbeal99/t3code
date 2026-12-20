@@ -10,13 +10,14 @@ import vosk
 from stream import synthesize
 
 
-def replay(model, samples, live):
+def replay(model, samples, live, frame_ms=100):
     decoder = vosk.KaldiRecognizer(model, 16000)
     segments = []
     partial = None
     start = time.monotonic()
-    for offset in range(0, len(samples), 3200):
-        chunk = samples[offset:offset + 3200]
+    stride = frame_ms * 32
+    for offset in range(0, len(samples), stride):
+        chunk = samples[offset:offset + stride]
         end = start + (offset + len(chunk)) / 32000
         time.sleep(max(0, end - time.monotonic()))
         if not live:
@@ -39,12 +40,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model")
     parser.add_argument("out", type=Path)
+    parser.add_argument("--frame-ms", type=int, choices=(20, 40, 100), default=100)
+    parser.add_argument("--fixtures", type=Path)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
     vosk.SetLogLevel(-1)
     model = vosk.Model(args.model)
-    for i, line in enumerate(Path(__file__).with_name("sample.txt").read_text().splitlines()):
-        samples = synthesize(line)
+    cases = ([json.loads(line) for line in args.fixtures.read_text().splitlines()]
+             if args.fixtures else
+             [dict(spoken=line, intended=line, identifiers=[]) for line in
+              Path(__file__).with_name("sample.txt").read_text().splitlines()])
+    for i, case in enumerate(cases):
+        samples = synthesize(case["spoken"])
         path = args.out / f"{i}.wav"
         with wave.open(str(path), "wb") as wav:
             wav.setparams((1, 2, 16000, 0, "NONE", ""))
@@ -55,9 +62,9 @@ def main():
             with (args.out / (name + ".jsonl")).open("a") as out:
                 print(json.dumps(dict(audio_sha256=digest, **row)), file=out)
 
-        write("refs", dict(intended=line, identifiers=[], duration_ms=len(samples)/32))
+        write("refs", dict(intended=case["intended"], identifiers=case["identifiers"], duration_ms=len(samples)/32))
         for live in (bool(i % 2), not bool(i % 2)):
-            write("live" if live else "batch", replay(model, samples, live))
+            write("live" if live else "batch", replay(model, samples, live, args.frame_ms))
 
 
 if __name__ == "__main__":

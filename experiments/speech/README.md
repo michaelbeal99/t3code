@@ -50,3 +50,13 @@ Install vosk 0.3.45 in a Python virtual environment and extract vosk-model-small
     python score_stt.py /tmp/stt-run/{refs,batch,live}.jsonl
 
 Each synthesized clip goes through a new decoder twice with shared loaded weights. Order alternates per clip. Batch waits for the entire recording while live processes 100 ms chunks as they arrive. The final timer includes any backlog. Partial timing measures the first nonempty decoder text before UI rendering. These are four synthetic smoke clips without identifiers, not human dictation or the production T3 engine.
+
+### Developer vocabulary replay
+
+Use the same environment as above, plus Node 26 for the fork's TypeScript corrector.
+
+    OPENBLAS_NUM_THREADS=1 python replay_stt.py /path/to/vosk-model-small-en-us-0.15 /tmp/dev-run --frame-ms 20 --fixtures developer.jsonl
+    node correct.mjs vocabulary.txt < /tmp/dev-run/live.jsonl > /tmp/dev-run/corrected.jsonl
+    python score_stt.py /tmp/dev-run/{refs,live,corrected}.jsonl
+
+This measures the existing T3 custom-word pass in isolation, with warm model weights and an explicitly supplied project glossary. Correction time includes each synchronous rewrite, excluding startup. First partials are unchanged. The six synthetic examples exercise known vocabulary and two ordinary sentences. They are development data, not evidence of generalization.
