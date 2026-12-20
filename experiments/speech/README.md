@@ -31,3 +31,13 @@ For a manual loopback demo in Bash, run from this directory with non-sensitive t
     unset SPEECH_KEY
 
 Only the first and subsequent even-indexed sentences are guaranteed to stay local. The worker binds to loopback. For separate machines use a trusted SSH tunnel and matching keys, voices and FFmpeg builds. Do not expose this experimental HTTP endpoint publicly. The key authenticates the client only. The scheduler alternates sentences and falls back locally on transport failure. It has no peer discovery, neural model integration or word-level streaming yet.
+
+## Dictation first
+
+Run `python3 score_stt.py references.jsonl local.jsonl paired.jsonl`. Every row has the same lowercase audio_sha256 key for a given recording. Hash the original WAV. Keep references hidden from recognition and correction.
+
+* References contain duration_ms, intended (the desired editable draft, including self-corrections), and identifiers (an array of exact case-sensitive terms).
+* Each output contains text, partial_ms from recording start to first visible nonempty partial (null if none), and final_ms from last input frame to usable corrected draft. Replay at recording speed. Include transport and cleanup. Record empty failures as empty text with the actual timeout. Never drop failed rows.
+* Compare the current local path, the strongest single-device streaming configuration, and the paired configuration on identical audio. Separate cold and warm trials. Keep private recordings and logs outside Git.
+
+The two targets are half the median wait and one hundredth the word edits against the intended draft. Track tail latency, missing previews and identifier regressions separately. A zero-error baseline has no measurable relative accuracy improvement. A small smoke test cannot establish a 100-fold gain. Use held-out human speakers, noisy audio, names, paths, negations and spoken revisions before making public claims. Score raw recognition against verbatim speech separately from edited drafts.
