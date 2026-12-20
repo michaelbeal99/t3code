@@ -15,7 +15,7 @@ All runs use the Lenovo, 2 cores under `guard.py` and real-time replay. Medians 
 
 ## Why 250 ms after onset is not reachable
 
-Parakeet timestamps put the _end_ of the first word 30–740 ms after onset (the median is about 150 ms for short commands and about 200 ms for read speech). A recognizer has to hear most of a word before it can name it. It then needs a frame or two of right context, plus decode time. Vosk's lag after the first word ends was 200–620 ms (median ≈430 ms). The prefix re-decode lowers that to roughly 200–300 ms, but only as a tentative guess.
+Parakeet's token timestamps put the _end_ of the first word between −40 and 710 ms after the VAD onset. The timestamps have 80 ms resolution and the VAD onset includes padding, so treat these as rough figures. Most first words end 130–260 ms after onset, and a long name ("Linnell's") ends 710 ms after. A recognizer has to hear most of a word before it can name it. It then needs a frame or two of right context, plus decode time. Vosk's lag after the first word ends was 200–620 ms (median ≈430 ms). The prefix re-decode lowers that to roughly 200–300 ms, but only as a tentative guess.
 
 ## Proposed redefinition
 
