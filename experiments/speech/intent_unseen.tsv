@@ -1,0 +1,32 @@
+Ruby	ruby	The ring has a {} in the center.	0
+Ruby	ruby	The gem requires a newer version of {}.	1
+Ruby	ruby	Run the tests under {}.	1
+Ruby	ruby	Change the theme to {} red.	0
+Java	java	We spent the summer in {}.	0
+Java	java	Generate a {} client for this endpoint.	1
+Java	java	Is {} installed on this machine?	1
+Java	java	The beans are from {}.	0
+Python	python	Our API is written in {}.	1
+Python	python	The {} swallowed a rat.	0
+Python	python	The zoo has a new {} exhibit.	0
+Python	python	Which {} interpreter should we select?	1
+Docker	docker	We package our builds with {}.	1
+Docker	docker	The {} loaded the ship.	0
+Docker	docker	My grandfather was a {} at the port.	0
+Docker	docker	Restart {} before running the container.	1
+Bash	bash	The birthday {} starts at seven.	0
+Bash	bash	Open {} and print the path.	1
+Bash	bash	Please do not {} the keyboard.	0
+Bash	bash	Write a {} script for deployment.	1
+Flask	flask	This {} holds hot water.	0
+Flask	flask	Migrate our web app away from {}.	1
+Flask	flask	Leave the {} in the laboratory.	0
+Flask	flask	Configure the {} request handler.	1
+Spring	spring	The clock needs a new {}.	0
+Spring	spring	Create a {} controller for the API.	1
+Spring	spring	The release is scheduled for next {}.	0
+Spring	spring	The dependency injection example uses {}.	1
+Unity	unity	Open the game in the {} editor.	1
+Unity	unity	The team called for {}.	0
+Unity	unity	The build pipeline targets {}.	1
+Unity	unity	We need {} before we can ship.	0
