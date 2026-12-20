@@ -132,6 +132,7 @@ type HookInput = {
   readonly readsLevel?: boolean | undefined;
   /** False keeps the transcript off the cleanup provider even when cleanup is on; the model test uses it. */
   readonly cleanup?: boolean | undefined;
+  readonly personalSnippets?: boolean;
   readonly waitForDraft?: VoiceInputTarget["waitForDraft"];
   readonly waitForSubmission?: VoiceInputTarget["waitForSubmission"];
   readonly readDraft: () => DraftInput;
@@ -415,6 +416,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         ).settings.speechProjectCustomWords,
         clientSettings: getClientSettings(),
         cleanup: current.input.cleanup !== false,
+        personalSnippets: current.input.personalSnippets === true,
         cleanupPrepared: current.cleanupPrepared,
         partialText: current.input.readsActivity !== false,
       };

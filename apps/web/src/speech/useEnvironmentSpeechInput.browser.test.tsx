@@ -292,6 +292,7 @@ function Probe(props: {
   readonly projectId?: string;
   readonly projectName?: string;
   readonly cleanup?: boolean;
+  readonly personalSnippets?: boolean;
   readonly showWizard?: boolean;
   readonly ownerKey?: string;
   readonly persistent?: boolean;
@@ -302,6 +303,7 @@ function Probe(props: {
     projectId: props.projectId as ProjectId | undefined,
     projectName: props.projectName,
     cleanup: props.cleanup,
+    personalSnippets: props.personalSnippets === true,
     ownerKey: props.ownerKey ?? "draft",
     acceptsAudio: props.acceptsAudio === true,
     attachAudio: mocks.committed,
@@ -701,6 +703,53 @@ it("cleans text on a cloud-only draft environment only while cleanup is separate
   await act(() => mocks.voice.stop());
   expect(mocks.cleanupCalls).toHaveLength(1);
 });
+
+it.each([
+  { enabled: true, composer: true, utterance: " STATUS   REPORT! ", expands: true },
+  { enabled: false, composer: true, utterance: "status report", expands: false },
+  { enabled: true, composer: false, utterance: "status report", expands: false },
+  { enabled: true, composer: true, utterance: "read status report", expands: false },
+])(
+  "expands only an enabled, whole composer utterance ($utterance, $enabled, $composer)",
+  async ({ enabled, composer, utterance, expands }) => {
+    setup({ destination: "env-a" });
+    chooseTranscriptCleanup(true);
+    const key = "t3code:personal-voice-snippets:v1";
+    const expansion = "First line\nSecond line";
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        enabled,
+        snippets: [{ id: "report", trigger: "Status Report", expansion }],
+      }),
+    );
+    try {
+      mocks.transcripts = [utterance];
+      const submit = vi.fn();
+      await using _screen = await render(<Probe personalSnippets={composer} />);
+      await act(() => mocks.voice.start());
+      await act(() => mocks.voice.submitAfterDictation(submit));
+      await vi.waitFor(() => expect(mocks.voice.state.phase).toBe("idle"));
+      expect(mocks.cleanupCalls).toEqual(expands ? [] : [THREAD_ENV]);
+      if (expands) {
+        expect(mocks.committed).toHaveBeenCalledExactlyOnceWith(expansion, expect.anything());
+        expect(submit).not.toHaveBeenCalled();
+        mocks.draft = expansion;
+        mocks.transcripts = ["another thought"];
+        await act(() => mocks.voice.start());
+        await act(() => mocks.voice.stop());
+        expect(mocks.cleanupDraft).toHaveBeenCalledExactlyOnceWith({
+          text: "",
+          selection: { start: 0, end: 0 },
+        });
+      } else {
+        expect(submit).toHaveBeenCalledOnce();
+      }
+    } finally {
+      localStorage.removeItem(key);
+    }
+  },
+);
 
 it("keeps a raw recording when the transcription connection changes", async () => {
   setup({ destination: "env-a" });

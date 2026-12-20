@@ -1,3 +1,4 @@
+import { VoiceSnippetsSettings } from "./VoiceSnippetsSettings";
 import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
@@ -2103,6 +2104,7 @@ export function VoiceSettingsPanel() {
           ) : null}
         </AdvancedSettings>
       </SettingsSection>
+      <VoiceSnippetsSettings />
       <ReadAloudSettingsSection />
     </SettingsPageContainer>
   );

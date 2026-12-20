@@ -29,6 +29,7 @@ import {
   useSettingsScope,
 } from "./SettingsScopeContext";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
+import { VoiceSnippetsSettings } from "./VoiceSnippetsSettings";
 
 vi.mock(import("../../speech/useEnvironmentSpeechInput"), { spy: true });
 vi.mock(import("../../state/session"), { spy: true });
@@ -728,4 +729,36 @@ it("keeps device-only voice preferences read-only while a project is selected", 
     screen.getByRole("combobox", { name: "Read-aloud provider" }),
   ])
     expect(locator.element().closest("[inert]")).not.toBeNull();
+});
+
+it("manages local multiline voice snippets and keeps expansion off until enabled", async () => {
+  const key = "t3code:personal-voice-snippets:v1";
+  using cleanup = new DisposableStack();
+  cleanup.defer(() => localStorage.removeItem(key));
+  localStorage.removeItem(key);
+  await using screen = await render(
+    <SettingsScopeProvider search={{}} onChange={() => {}}>
+      <VoiceSnippetsSettings />
+    </SettingsScopeProvider>,
+  );
+  const toggle = screen.getByRole("switch", { name: "Expand spoken phrases" });
+  await expect.element(toggle).not.toBeChecked();
+  const trigger = screen.getByRole("textbox", { name: "Trigger phrase" });
+  const expansion = screen.getByRole("textbox", { name: "Expansion text" });
+  await trigger.fill("Status report");
+  await expansion.fill("First line\nSecond line");
+  await screen.getByRole("button", { name: "Add snippet" }).click();
+  toggle.element().focus();
+  await userEvent.keyboard(" ");
+  await expect.element(toggle).toBeChecked();
+  await screen.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect.element(expansion).toHaveValue("First line\nSecond line");
+  await expansion.fill("Updated\nSecond line");
+  await screen.getByRole("button", { name: "Save snippet" }).click();
+  expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({
+    enabled: true,
+    snippets: [{ trigger: "Status report", expansion: "Updated\nSecond line" }],
+  });
+  await screen.getByRole("button", { name: "Remove", exact: true }).click();
+  expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({ snippets: [] });
 });
