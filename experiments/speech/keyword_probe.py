@@ -30,12 +30,15 @@ def replay(model, samples, forms, grammar):
     keyword.SetWords(True)
     setup_ms = (time.process_time() - started) * 1000
     raw, glossary, triggers = [], [], []
+    timeline = []
     nbest = set()
 
     def finish_baseline(result):
         alternatives = result.get("alternatives", [])
         top = alternatives[0]["text"].split() if alternatives else []
         raw.extend(top)
+        if alternatives:
+            timeline.extend(alternatives[0].get("result", []))
         matches = list(observations(top, alternatives, forms))
         nbest.update(match["term"] for match in matches)
         match = next((match for match in matches if match["gate"] == "eligible"), None)
@@ -45,7 +48,7 @@ def replay(model, samples, forms, grammar):
     def finish_keyword(result, elapsed, stage):
         records = result.get("result", [])
         for term, start, end, onset in spans(records, forms):
-            triggers.append(dict(term=term, onset_ms=onset, observed_ms=elapsed,
+            triggers.append(dict(term=term, end_ms=round(records[end-1]["end"] * 1000), onset_ms=onset, observed_ms=elapsed,
                                  stage=stage, form=" ".join(r["word"] for r in records[start:end]),
                                  confidence=min(r["conf"] for r in records[start:end])))
 
@@ -72,7 +75,7 @@ def replay(model, samples, forms, grammar):
     finish_keyword(json.loads(keyword.FinalResult()), len(samples) / 32, "flush")
     keyword_cpu += time.process_time() - started
     return dict(raw=" ".join(raw), glossary=" ".join(glossary), nbest=sorted(nbest),
-                triggers=triggers, audio_ms=len(samples) / 32, baseline_ms=baseline_cpu * 1000,
+                timeline=timeline, triggers=triggers, audio_ms=len(samples) / 32, baseline_ms=baseline_cpu * 1000,
                 keyword_ms=keyword_cpu * 1000, setup_ms=setup_ms)
 
 
