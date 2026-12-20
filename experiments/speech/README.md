@@ -36,8 +36,17 @@ Only the first and subsequent even-indexed sentences are guaranteed to stay loca
 
 Run `python3 score_stt.py references.jsonl local.jsonl paired.jsonl`. Every row has the same lowercase audio_sha256 key for a given recording. Hash the original WAV. Keep references hidden from recognition and correction.
 
-* References contain duration_ms, intended (the desired editable draft, including self-corrections), and identifiers (an array of exact case-sensitive terms).
-* Each output contains text, partial_ms from recording start to first visible nonempty partial (null if none), and final_ms from last input frame to usable corrected draft. Replay at recording speed. Include transport and cleanup. Record empty failures as empty text with the actual timeout. Never drop failed rows.
-* Compare the current local path, the strongest single-device streaming configuration, and the paired configuration on identical audio. Separate cold and warm trials. Keep private recordings and logs outside Git.
+- References contain duration_ms, intended (the desired editable draft, including self-corrections), and identifiers (an array of exact case-sensitive terms).
+- Each output contains text, partial_ms from recording start to first visible nonempty partial (null if none), and final_ms from last input frame to usable corrected draft. Replay at recording speed. Include transport and cleanup. Record empty failures as empty text with the actual timeout. Never drop failed rows.
+- Compare the current local path, the strongest single-device streaming configuration, and the paired configuration on identical audio. Separate cold and warm trials. Keep private recordings and logs outside Git.
 
 The two targets are half the median wait and one hundredth the word edits against the intended draft. Track tail latency, missing previews and identifier regressions separately. A zero-error baseline has no measurable relative accuracy improvement. A small smoke test cannot establish a 100-fold gain. Use held-out human speakers, noisy audio, names, paths, negations and spoken revisions before making public claims. Score raw recognition against verbatim speech separately from edited drafts.
+
+### Local recognition smoke test
+
+Install vosk 0.3.45 in a Python virtual environment and extract vosk-model-small-en-us-0.15 from the official Vosk model catalog. Use the FFmpeg build above. Choose a new output directory outside this checkout.
+
+    OPENBLAS_NUM_THREADS=1 python replay_stt.py /path/to/vosk-model-small-en-us-0.15 /tmp/stt-run
+    python score_stt.py /tmp/stt-run/{refs,batch,live}.jsonl
+
+Each synthesized clip goes through a new decoder twice with shared loaded weights. Order alternates per clip. Batch waits for the entire recording while live processes 100 ms chunks as they arrive. The final timer includes any backlog. Partial timing measures the first nonempty decoder text before UI rendering. These are four synthetic smoke clips without identifiers, not human dictation or the production T3 engine.
