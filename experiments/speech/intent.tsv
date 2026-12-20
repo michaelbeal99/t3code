@@ -1,0 +1,20 @@
+TypeScript	type script	Please {} directions on the next line.	0
+TypeScript	type script	We should migrate the compiler to {}.	1
+TypeScript	type script	Enable strict checking in {}.	1
+TypeScript	type script	Can you {} dialogue in bold?	0
+Go	go	I need to {} home early.	0
+Go	go	Rewrite this service in {}.	1
+Go	go	The {} compiler reports a missing import.	1
+Go	go	Where did the results {}?	0
+Rust	rust	There is {} on the metal gate.	0
+Rust	rust	Port the parser to {}.	1
+Rust	rust	The {} borrow checker rejected this.	1
+Rust	rust	Steel will {} in salt water.	0
+Swift	swift	We need a {} response to the outage.	0
+Swift	swift	Use {} for the iPhone app.	1
+Swift	swift	Implement this protocol in {}.	1
+Swift	swift	The river has a {} current.	0
+React	react	How should we {} to that change?	0
+React	react	This component uses {} hooks.	1
+React	react	Upgrade {} before installing the library.	1
+React	react	Do not {} until the timer rings.	0
