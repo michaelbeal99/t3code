@@ -55,3 +55,17 @@ python3 $S/score_stt.py human1/refs.jsonl human1/live.jsonl human1/rt.jsonl
 ```
 
 `two_pass.py` gives the whole-utterance baseline. Model SHA-256 values are encoder `92a10bd9…`, decoder `4d097bae…`, joiner `77a29f3e…` and silero_vad `9e2449e1…`.
+
+## Larger set and noise (30 utterances, 549 words)
+
+`noisy_corpus.py` takes the first 30 utterances of the pinned LibriSpeech slice and, optionally, mixes in seeded pink noise at a fixed SNR (relative to each utterance's own RMS). Vosk runs streaming at 20 ms frames, and the two-pass run uses the 6 s cap. All runs are on the Lenovo with 2 cores, peaking at 68 °C.
+
+| Audio                 | Vosk edits (WER) | Two-pass edits (WER) | Reduction | Two-pass final median / p95 |
+| --------------------- | ---------------: | -------------------: | --------: | --------------------------: |
+| Clean                 |       83 (15.1%) |            16 (2.9%) |      5.2× |                373 / 598 ms |
+| Pink noise, 10 dB SNR |      120 (21.9%) |            19 (3.5%) |      6.3× |               527 / 1153 ms |
+| Pink noise, 5 dB SNR  |      200 (36.4%) |            34 (6.2%) |      5.9× |               504 / 1018 ms |
+
+About 6 of the 16 clean edits are spelling variants rather than mishearings: Michael Angelo → Michelangelo (2), recognising → recognizing, M A → MA (2), mantel → mantle. Most of the rest are the book's own proper nouns (Nomes, Kaliko, Birket). A project or personal vocabulary list could fix those, and they're the cases the glossary experiments targeted. The final wait grows in noise, because the VAD finds fewer clean pauses and so the tail segments get longer.
+
+    python noisy_corpus.py VOSK_MODEL human.parquet OUT --limit 30 [--snr-db 10]
