@@ -125,8 +125,8 @@ type HookInput = {
   readonly offerSetup?: boolean | undefined;
   /** The editor shows a first-use model download beside its mic, so setup skips the dialog. */
   readonly inlineSetup?: boolean | undefined;
-  /** False for editors that do not show live text, sparing them its updates and the stream's partial text. */
-  readonly readsActivity?: boolean | undefined;
+  /** False disables partial text. "external" lets a separate preview subscribe without refreshing the editor. */
+  readonly readsActivity?: boolean | "external" | undefined;
   readonly allowDraftEdits?: boolean;
   /** True for editors that draw the microphone level from this hook; each level re-renders them. */
   readonly readsLevel?: boolean | undefined;
@@ -270,7 +270,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
   const snapshot = useVoiceInputSessionSnapshot(session);
   const owns = snapshot.target?.ownerKey === input.ownerKey;
   const preview = useVoiceInputSessionActivity(
-    input.readsActivity === false ? null : session,
+    input.readsActivity === false || input.readsActivity === "external" ? null : session,
     input.ownerKey,
     selectPreview,
   );

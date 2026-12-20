@@ -2405,7 +2405,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     label: activeThread?.title ?? null,
     presented: !hiddenThread,
     allowDraftEdits: true,
-    readsActivity: false,
+    readsActivity: "external",
     offerSetup: false,
     inlineSetup: true,
     persistentDraft: questionAttachmentTarget
