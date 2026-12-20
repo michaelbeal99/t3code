@@ -32,6 +32,7 @@ import {
   createAppleSpeechVoiceInputPlatform,
   createBrowserVoiceInputPlatform,
 } from "./browserVoiceInput";
+import { containsVoiceSnippet, readVoiceSnippet } from "./voiceSnippets";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
 import {
   bindAudioGrant,
@@ -58,6 +59,7 @@ export type VoiceRecordingContext = {
   readonly projectWords: SpeechCustomWords;
   readonly clientSettings: ClientSettings;
   readonly cleanup: boolean;
+  readonly personalSnippets: boolean;
   readonly cleanupPrepared: PreparedConnection | null;
   /** False when the editor shows no live transcript, so the stream skips partial text. */
   readonly partialText: boolean;
@@ -152,8 +154,10 @@ export class VoiceInputSession {
   constructor(key: SessionKey) {
     this.key = key;
     const hasAudioConsent = key.grantId ? bindAudioGrant(key.grantId) : () => false;
+    let matchedSnippet = false;
     let recordingPreferences:
       | {
+          readonly personalSnippets: boolean;
           readonly cleanup: SpeechPostProcessingOptions | null;
           readonly cleanupGrant: string | null;
           readonly cleanupPrepared: PreparedConnection | null;
@@ -178,7 +182,9 @@ export class VoiceInputSession {
           project: context.projectWords,
           hints: [cue, context.projectName ?? ""],
         });
+        matchedSnippet = false;
         recordingPreferences = {
+          personalSnippets: context.personalSnippets,
           cleanupGrant,
           cleanupPrepared: context.cleanupPrepared,
           cleanup: cleanupEnabled
@@ -226,13 +232,16 @@ export class VoiceInputSession {
       options,
     ) => {
       const preferences = recordingPreferences;
-      if (
-        !preferences?.cleanup ||
-        !hasAudioConsent() ||
-        preferences.cleanupGrant !== readCleanupGrant() ||
-        this.target?.ownerKey !== options.draft.ownerKey
-      )
-        return null;
+      if (!hasAudioConsent() || this.target?.ownerKey !== options.draft.ownerKey) return null;
+      if (preferences?.personalSnippets) {
+        const expansion = readVoiceSnippet(transcript);
+        if (expansion !== undefined) {
+          matchedSnippet = true;
+          this.pendingSubmission = null;
+          return Promise.resolve(expansion);
+        }
+      }
+      if (!preferences?.cleanup || preferences.cleanupGrant !== readCleanupGrant()) return null;
       if (!preferences.cleanupPrepared)
         return Promise.reject(
           translatableError(msg("The draft's environment is unavailable for transcript cleanup.")),
@@ -241,7 +250,9 @@ export class VoiceInputSession {
         postProcessEnvironmentTranscript(
           preferences.cleanupPrepared,
           transcript,
-          cleanupContext(options.draft),
+          preferences.personalSnippets && containsVoiceSnippet(options.draft.text)
+            ? { text: "", selection: { start: 0, end: 0 } }
+            : cleanupContext(options.draft),
           preferences.cleanup,
           () => hasAudioConsent() && preferences.cleanupGrant === readCleanupGrant(),
         ),
@@ -284,7 +295,8 @@ export class VoiceInputSession {
       },
       waitForDraft: (signal) => {
         const target = this.target;
-        const waiting = this.pendingSubmission && target?.waitForSubmission?.(signal);
+        const waiting =
+          !matchedSnippet && this.pendingSubmission && target?.waitForSubmission?.(signal);
         if (!waiting) return target?.waitForDraft?.(signal);
         return waiting.then(() =>
           signal.aborted ? undefined : this.target?.waitForDraft?.(signal),
@@ -298,6 +310,7 @@ export class VoiceInputSession {
       commitDraft: (text, selection) => {
         const ownerKey = this.target?.ownerKey ?? null;
         this.target?.commitDraft(text, selection);
+        if (matchedSnippet) this.pendingSubmission = null;
         if (ownerKey !== null && this.pendingSubmission?.ownerKey === ownerKey) {
           this.pendingSubmission.text = text;
         }

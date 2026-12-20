@@ -1,0 +1,6 @@
+{"spoken":"Open the pull request on git hub.","intended":"Open the pull request on GitHub.","identifiers":["GitHub"]}
+{"spoken":"Use type script for the new client.","intended":"Use TypeScript for the new client.","identifiers":["TypeScript"]}
+{"spoken":"Check the web socket connection.","intended":"Check the WebSocket connection.","identifiers":["WebSocket"]}
+{"spoken":"Do not change the user name.","intended":"Do not change the user name.","identifiers":[]}
+{"spoken":"Move the build to git lab.","intended":"Move the build to GitLab.","identifiers":["GitLab"]}
+{"spoken":"Keep the red button and the blue one.","intended":"Keep the red button and the blue one.","identifiers":[]}

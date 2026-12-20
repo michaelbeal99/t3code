@@ -15,6 +15,8 @@ import {
   SILENT_LEVEL_HISTORY,
   useRetainedVoiceInputSession,
   useVoiceInputSessionSnapshot,
+  useVoiceInputSessionActivity,
+  type VoiceInputSessionActivity,
 } from "~/speech/voiceInputSession";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -290,16 +292,31 @@ export function ComposerDictationLevel(props: {
   );
 }
 
+const selectTranscript = (activity: VoiceInputSessionActivity) => activity.preview;
+
 export function ComposerDictationLevelPill(props: { ownerKey: string; live: boolean }) {
+  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const preview = useVoiceInputSessionActivity(session, props.ownerKey, selectTranscript);
+  const hasText = Boolean(preview?.committed || preview?.tentative);
   return (
     <div
       className={cn(
         VOICE_LEVEL_PILL_SURFACE,
-        "flex h-8 items-center rounded-full px-0.75",
+        hasText
+          ? "flex max-w-full flex-col items-center gap-1 rounded-2xl px-3 py-2"
+          : "flex h-8 items-center rounded-full px-0.75",
         // Rises into place from the composer below it.
         "origin-bottom transition-[opacity,translate,scale] duration-260 ease-out starting:translate-y-[3px] starting:scale-94 starting:opacity-0 motion-reduce:transition-none",
       )}
     >
+      {hasText && preview ? (
+        <div className="flex max-h-15 w-full flex-col justify-end overflow-hidden">
+          <p dir="auto" className="shrink-0 whitespace-pre-wrap break-words text-sm leading-5">
+            {preview.committed}
+            <span className="text-muted-foreground">{preview.tentative}</span>
+          </p>
+        </div>
+      ) : null}
       <ComposerDictationLevel size="pill" ownerKey={props.ownerKey} live={props.live} />
     </div>
   );

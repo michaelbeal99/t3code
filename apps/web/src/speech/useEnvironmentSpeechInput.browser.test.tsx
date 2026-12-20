@@ -16,6 +16,7 @@ import {
 } from "@t3tools/contracts";
 
 import { act, render, stubGlobal } from "../../test/render";
+import { ComposerDictationLevelPill } from "../components/chat/ComposerSpeechButton";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { VoiceInputSetup } from "../components/chat/VoiceInputSetup";
 import type { createBrowserVoiceInputPlatform } from "./browserVoiceInput";
@@ -61,6 +62,9 @@ const mocks = vi.hoisted(() => ({
   appleSpeech: false,
   storedDraft: "" as string | null,
   renders: 0,
+  previewSource: undefined as
+    | Pick<Parameters<typeof createBrowserVoiceInputPlatform>[0], "onText" | "getPartialText">
+    | undefined,
   onLevel: undefined as ((level: number) => void) | undefined,
 }));
 
@@ -212,6 +216,7 @@ function mockPlatform(
 ) {
   mocks.platforms.push(environmentId);
   mocks.onLevel = input.onLevel;
+  mocks.previewSource = input;
   return {
     recorder: {
       uri: `blob:${environmentId}`,
@@ -292,6 +297,8 @@ function Probe(props: {
   readonly projectId?: string;
   readonly projectName?: string;
   readonly cleanup?: boolean;
+  readonly personalSnippets?: boolean;
+  readonly externalPreview?: boolean;
   readonly showWizard?: boolean;
   readonly ownerKey?: string;
   readonly persistent?: boolean;
@@ -302,6 +309,8 @@ function Probe(props: {
     projectId: props.projectId as ProjectId | undefined,
     projectName: props.projectName,
     cleanup: props.cleanup,
+    readsActivity: props.externalPreview ? "external" : true,
+    personalSnippets: props.personalSnippets === true,
     ownerKey: props.ownerKey ?? "draft",
     acceptsAudio: props.acceptsAudio === true,
     attachAudio: mocks.committed,
@@ -702,6 +711,53 @@ it("cleans text on a cloud-only draft environment only while cleanup is separate
   expect(mocks.cleanupCalls).toHaveLength(1);
 });
 
+it.each([
+  { enabled: true, composer: true, utterance: " STATUS   REPORT! ", expands: true },
+  { enabled: false, composer: true, utterance: "status report", expands: false },
+  { enabled: true, composer: false, utterance: "status report", expands: false },
+  { enabled: true, composer: true, utterance: "read status report", expands: false },
+])(
+  "expands only an enabled, whole composer utterance ($utterance, $enabled, $composer)",
+  async ({ enabled, composer, utterance, expands }) => {
+    setup({ destination: "env-a" });
+    chooseTranscriptCleanup(true);
+    const key = "t3code:personal-voice-snippets:v1";
+    const expansion = "First line\nSecond line";
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        enabled,
+        snippets: [{ id: "report", trigger: "Status Report", expansion }],
+      }),
+    );
+    try {
+      mocks.transcripts = [utterance];
+      const submit = vi.fn();
+      await using _screen = await render(<Probe personalSnippets={composer} />);
+      await act(() => mocks.voice.start());
+      await act(() => mocks.voice.submitAfterDictation(submit));
+      await vi.waitFor(() => expect(mocks.voice.state.phase).toBe("idle"));
+      expect(mocks.cleanupCalls).toEqual(expands ? [] : [THREAD_ENV]);
+      if (expands) {
+        expect(mocks.committed).toHaveBeenCalledExactlyOnceWith(expansion, expect.anything());
+        expect(submit).not.toHaveBeenCalled();
+        mocks.draft = expansion;
+        mocks.transcripts = ["another thought"];
+        await act(() => mocks.voice.start());
+        await act(() => mocks.voice.stop());
+        expect(mocks.cleanupDraft).toHaveBeenCalledExactlyOnceWith({
+          text: "",
+          selection: { start: 0, end: 0 },
+        });
+      } else {
+        expect(submit).toHaveBeenCalledOnce();
+      }
+    } finally {
+      localStorage.removeItem(key);
+    }
+  },
+);
+
 it("keeps a raw recording when the transcription connection changes", async () => {
   setup({ destination: "env-a" });
   const key = "t3code:voice-raw-audio:v1";
@@ -734,17 +790,36 @@ it("keeps a raw recording when the transcription connection changes", async () =
   }
 });
 
-it("does not re-render the recording editor for microphone levels", async () => {
+it("keeps live words in the owning pill without changing the draft or re-rendering the editor", async () => {
   setup({ destination: THREAD_ENV });
-  await using _screen = await render(<Probe />);
+  const view = (ownerKey: string) => (
+    <>
+      <Probe externalPreview persistent />
+      <ComposerDictationLevelPill ownerKey={ownerKey} live />
+    </>
+  );
+  await using screen = await render(view("draft"));
   await act(() => mocks.voice.start());
   expect(mocks.voice.state.phase).toBe("recording");
   const renders = mocks.renders;
   expect(mocks.onLevel).toBeDefined();
+  expect(mocks.previewSource?.getPartialText?.()).toBe(true);
   await act(() => {
     for (let tick = 0; tick < 5; tick++) mocks.onLevel?.(tick / 5);
+    mocks.previewSource?.onText({ committed: "Open ", tentative: "jan hub" });
   });
+  await expect.element(page.getByText("jan hub")).toBeVisible();
+  await act(() => mocks.previewSource?.onText({ committed: "Open GitHub", tentative: "" }));
+  expect(page.getByText("jan hub").query()).toBeNull();
+  await expect.element(page.getByText("Open GitHub")).toBeVisible();
   expect(mocks.renders).toBe(renders);
+  await screen.rerender(view("other"));
+  expect(page.getByText("Open GitHub").query()).toBeNull();
+  await screen.rerender(view("draft"));
+  await expect.element(page.getByText("Open GitHub")).toBeVisible();
+  await act(() => mocks.voice.cancel());
+  expect(page.getByText("Open GitHub").query()).toBeNull();
+  expect(mocks.committed).not.toHaveBeenCalled();
 });
 
 it("retries the saved dictation after switching to an audio model", async () => {

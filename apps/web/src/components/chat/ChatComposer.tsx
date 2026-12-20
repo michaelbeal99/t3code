@@ -2391,6 +2391,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     );
   const speechInput = useEnvironmentSpeechInput({
     acceptsAudio,
+    personalSnippets: !questionAttachmentTarget,
     attachAudio: async (wav) => {
       const file = recordingFile(wav);
       const { staged } = await stageComposerAttachments([file]);
@@ -2405,7 +2406,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     label: activeThread?.title ?? null,
     presented: !hiddenThread,
     allowDraftEdits: true,
-    readsActivity: false,
+    readsActivity: "external",
     offerSetup: false,
     inlineSetup: true,
     persistentDraft: questionAttachmentTarget

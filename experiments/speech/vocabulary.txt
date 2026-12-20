@@ -1,0 +1,11 @@
+GitHub
+GitLab
+WebSocket
+TypeScript
+JavaScript
+Python
+PostgreSQL
+React
+Docker
+Node.js
+Kubernetes

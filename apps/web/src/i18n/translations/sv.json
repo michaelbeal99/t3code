@@ -23616,5 +23616,15 @@
   "d474542c17ada902": "Lägg till åsidosättning",
   "8077d6efcae6cf94": "Läser in ärenden",
   "cd87cdd348f8dc82": "Kunde inte läsa in ärenden",
-  "8d152cc8a5489b5d": "Värde"
+  "8d152cc8a5489b5d": "Värde",
+  "3a6d778f6812a7d5": "Expand spoken phrases",
+  "71d55a9bd3020bd2": "Stored in this browser. Say a trigger phrase by itself to insert its text into the composer for review.",
+  "795f6b613f378165": "Remove",
+  "89f245811a5b8097": "Add snippet",
+  "8cac559c6489761a": "Personal voice snippets",
+  "90740915bc02472a": "Trigger phrase",
+  "be0acd6f65b4b294": "Expansion text",
+  "be53fcb88a74fd09": "Edit",
+  "e0f7486edce12ef5": "Save snippet",
+  "ede75ee2dfa1f92a": "That trigger phrase is already in use."
 }
